@@ -1,0 +1,124 @@
+#include "Database.hpp"
+#include "StudentRepository.hpp"
+#include <iostream>
+#include <iomanip>
+#include <limits>
+#include <string>
+
+namespace {
+void printMenu() {
+    std::cout << "\n========================================\n"
+              << "   Student Information System (SIS)\n"
+              << "========================================\n"
+              << "1. Add Student\n"
+              << "2. List All Students\n"
+              << "3. Search Student by Number\n"
+              << "4. Update Student Department & Email\n"
+              << "5. Delete Student\n"
+              << "0. Exit\n"
+              << "Select an option: ";
+}
+
+std::string readLine(const std::string& prompt) {
+    std::cout << prompt;
+    std::string input;
+    std::getline(std::cin, input);
+    return input;
+}
+} // namespace
+
+int main() {
+    try {
+        Database db;
+        db.initializeSchema();
+        StudentRepository repo(db);
+
+        while (true) {
+            printMenu();
+            int choice = -1;
+            if (!(std::cin >> choice)) {
+                std::cin.clear();
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                std::cerr << "[WARN] Invalid input. Please enter a number.\n";
+                continue;
+            }
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+            if (choice == 0) {
+                std::cout << "[INFO] Exiting SIS CLI. Goodbye!\n";
+                break;
+            }
+
+            try {
+                if (choice == 1) {
+                    Student s;
+                    s.student_number = readLine("Student Number: ");
+                    s.first_name = readLine("First Name: ");
+                    s.last_name = readLine("Last Name: ");
+                    s.department = readLine("Department: ");
+                    s.email = readLine("Email: ");
+
+                    int id = repo.createStudent(s);
+                    std::cout << "[OK] Student created with ID: " << id << "\n";
+                } else if (choice == 2) {
+                    auto students = repo.getAllStudents();
+                    if (students.empty()) {
+                        std::cout << "[INFO] No student records found.\n";
+                    } else {
+                        std::cout << "\n" << std::left
+                                  << std::setw(5) << "ID"
+                                  << std::setw(15) << "Number"
+                                  << std::setw(22) << "Full Name"
+                                  << std::setw(22) << "Department"
+                                  << "Email\n"
+                                  << std::string(85, '-') << "\n";
+                        for (const auto& s : students) {
+                            std::cout << std::left
+                                      << std::setw(5) << s.id
+                                      << std::setw(15) << s.student_number
+                                      << std::setw(22) << (s.first_name + " " + s.last_name)
+                                      << std::setw(22) << s.department
+                                      << s.email << "\n";
+                        }
+                    }
+                } else if (choice == 3) {
+                    std::string num = readLine("Enter Student Number to search: ");
+                    auto found = repo.getStudentByNumber(num);
+                    if (found) {
+                        std::cout << "[OK] Found: " << found->student_number << " | "
+                                  << found->first_name << " " << found->last_name << " | "
+                                  << found->department << " | " << found->email << "\n";
+                    } else {
+                        std::cout << "[INFO] Student not found.\n";
+                    }
+                } else if (choice == 4) {
+                    std::string num = readLine("Enter Student Number to update: ");
+                    std::string dept = readLine("New Department: ");
+                    std::string email = readLine("New Email: ");
+                    if (repo.updateStudent(num, dept, email)) {
+                        std::cout << "[OK] Student record updated.\n";
+                    } else {
+                        std::cout << "[WARN] No student found with number: " << num << "\n";
+                    }
+                } else if (choice == 5) {
+                    std::string num = readLine("Enter Student Number to delete: ");
+                    if (repo.deleteStudent(num)) {
+                        std::cout << "[OK] Student deleted.\n";
+                    } else {
+                        std::cout << "[WARN] No student found with number: " << num << "\n";
+                    }
+                } else {
+                    std::cout << "[WARN] Unknown option.\n";
+                }
+            } catch (const std::exception& opErr) {
+                std::cerr << "[ERROR] Operation failed (transaction rolled back): "
+                          << opErr.what() << "\n";
+            }
+        }
+        return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "[FATAL] Application error: " << e.what() << "\n";
+        return 1;
+    }
+}
+
