@@ -11,6 +11,7 @@ include_directories(include ${PQXX_INCLUDE_DIRS})
 add_executable(sis
 	src/main.cpp
 	src/Database.cpp
+	src/StudentRepository.cpp
 )
 
 target_link_libraries(sis ${PQXX_LIBRARIES})
