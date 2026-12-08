@@ -1,9 +1,12 @@
 #include "StudentRepository.hpp"
+#include "StudentValidator.hpp"
 #include <stdexcept>
 
 StudentRepository::StudentRepository(Database& db) : db_(db) {}
 
 int StudentRepository::createStudent(const Student& student) {
+    StudentValidator::validateStudent(student);
+
     pqxx::work txn(db_.getConnection());
     pqxx::result res = txn.exec_params(
         "INSERT INTO students (student_number, first_name, last_name, department, email) "
@@ -46,6 +49,8 @@ std::vector<Student> StudentRepository::getAllStudents() {
 }
 
 std::optional<Student> StudentRepository::getStudentByNumber(const std::string& studentNumber) {
+    StudentValidator::validateStudentNumber(studentNumber);
+
     pqxx::read_transaction txn(db_.getConnection());
     pqxx::result res = txn.exec_params(
         "SELECT id, student_number, first_name, last_name, department, email, created_at::text "
@@ -72,6 +77,10 @@ std::optional<Student> StudentRepository::getStudentByNumber(const std::string& 
 bool StudentRepository::updateStudent(const std::string& studentNumber,
                                       const std::string& newDepartment,
                                       const std::string& newEmail) {
+    StudentValidator::validateStudentNumber(studentNumber);
+    StudentValidator::validateNonEmpty(newDepartment, "Department");
+    StudentValidator::validateEmail(newEmail);
+
     pqxx::work txn(db_.getConnection());
     pqxx::result res = txn.exec_params(
         "UPDATE students SET department = $1, email = $2 WHERE student_number = $3;",
@@ -84,6 +93,8 @@ bool StudentRepository::updateStudent(const std::string& studentNumber,
 }
 
 bool StudentRepository::deleteStudent(const std::string& studentNumber) {
+    StudentValidator::validateStudentNumber(studentNumber);
+
     pqxx::work txn(db_.getConnection());
     pqxx::result res = txn.exec_params(
         "DELETE FROM students WHERE student_number = $1;",
@@ -92,4 +103,3 @@ bool StudentRepository::deleteStudent(const std::string& studentNumber) {
     txn.commit();
     return res.affected_rows() > 0;
 }
-
