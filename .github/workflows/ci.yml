@@ -28,7 +28,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
+      - name: Stop pre-installed PostgreSQL service on runner
+        run: sudo systemctl stop postgresql || true
 
       - name: Run ShellCheck on shell scripts
         run: |
@@ -42,7 +45,7 @@ jobs:
 
       - name: Install C++ build dependencies and libpqxx
         run: |
-          sudo apt-get install -y build-essential cmake pkg-config libpqxx-dev libpq-dev
+          sudo apt-get install -y build-essential cmake pkg-config libpqxx-dev libpq-dev postgresql-client
 
       - name: Configure and build with CMake
         run: |
@@ -51,13 +54,16 @@ jobs:
           cmake ..
           make -j$(nproc)
 
-      - name: Run Unit and Integration Tests (CTest)
+      - name: Wait for PostgreSQL and Run CTest
         env:
-          DB_HOST: localhost
+          DB_HOST: 127.0.0.1
           DB_PORT: 5432
           DB_NAME: sis_db
           DB_USER: sis_user
           DB_PASSWORD: sis_password
         run: |
+          until pg_isready -h 127.0.0.1 -p 5432 -U sis_user; do
+            sleep 1
+          done
           cd build
           ctest --output-on-failure --verbose
