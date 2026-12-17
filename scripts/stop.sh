@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+on_exit() {
+    local code=$?
+    if [[ "$code" -ne 0 ]]; then
+        echo "[ERROR] ${0##*/} failed (exit code $code)" >&2
+    fi
+}
+trap on_exit EXIT
+
 DB_CONTAINER="sis-postgres"
 APP_CONTAINER="sis-app"
 
