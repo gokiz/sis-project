@@ -4,6 +4,8 @@
 #include <iomanip>
 #include <limits>
 #include <string>
+#include "CliParser.hpp"
+#include <cstdlib>
 
 namespace {
 void printMenu() {
@@ -27,7 +29,31 @@ std::string readLine(const std::string& prompt) {
 }
 } // namespace
 
-int main() {
+int main(int argc, char* argv[]) {
+CliOptions opts;
+try {
+    opts = CliParser::parse(argc, argv);
+} catch (const CliArgumentError& e) {
+    std::cerr << "[ERROR] " << e.what() << "\n";
+    return 1;
+}
+
+if (opts.showHelp) {
+    CliParser::printHelp(argv[0]);
+    return 0;
+}
+if (opts.showVersion) {
+    std::cout << "SIS CLI v1.0.0\n";
+    return 0;
+}
+
+if (!opts.dbHost.empty()) {
+    setenv("DB_HOST", opts.dbHost.c_str(), 1);
+}
+if (opts.dbPort > 0) {
+    setenv("DB_PORT", std::to_string(opts.dbPort).c_str(), 1);
+}
+
     try {
         Database db;
         db.initializeSchema();
