@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Runs the SIS CLI inside the application container
+set -euo pipefail
+
+flags=(-i)
+if [[ -t 0 ]]; then
+    flags+=(-t)
+fi
+
+exec docker exec "${flags[@]}" sis-app ./build/sis "$@"

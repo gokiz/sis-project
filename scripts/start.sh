@@ -30,7 +30,16 @@ POSTGRES_USER="${POSTGRES_USER:-sis_user}"
 POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-sis_pass}"
 DB_PORT="${DB_PORT:-5432}"
 
-echo "=== [1/4] Checking Docker network ($NETWORK_NAME) ==="
+cleanup() {
+    local code=$?
+    if [[ "$code" -ne 0 ]]; then
+        echo "[ERROR] start.sh failed (exit code $code)" >&2
+        docker rm -f "$APP_CONTAINER" >/dev/null 2>&1 || true
+    fi
+}
+trap cleanup EXIT
+
+echo "=== [1/5] Checking Docker network ($NETWORK_NAME) ==="
 if ! docker network inspect "$NETWORK_NAME" >/dev/null 2>&1; then
     docker network create "$NETWORK_NAME"
     echo "[OK] Created network: $NETWORK_NAME"
@@ -38,7 +47,7 @@ else
     echo "[SKIP] Network already exists: $NETWORK_NAME"
 fi
 
-echo "=== [2/4] Checking Docker volume ($VOLUME_NAME) ==="
+echo "=== [2/5] Checking Docker volume ($VOLUME_NAME) ==="
 if ! docker volume inspect "$VOLUME_NAME" >/dev/null 2>&1; then
     docker volume create "$VOLUME_NAME"
     echo "[OK] Created volume: $VOLUME_NAME"
@@ -46,7 +55,7 @@ else
     echo "[SKIP] Volume already exists: $VOLUME_NAME"
 fi
 
-echo "=== [3/4] Checking PostgreSQL container ($DB_CONTAINER) ==="
+echo "=== [3/5] Checking PostgreSQL container ($DB_CONTAINER) ==="
 if docker ps -a --format '{{.Names}}' | grep -wq "$DB_CONTAINER"; then
     if ! docker ps --format '{{.Names}}' | grep -wq "$DB_CONTAINER"; then
         docker start "$DB_CONTAINER" >/dev/null
@@ -61,13 +70,13 @@ else
         -e POSTGRES_DB="$POSTGRES_DB" \
         -e POSTGRES_USER="$POSTGRES_USER" \
         -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
-        -v "$VOLUME_NAME":/var/lib/postgresql/data \
+        -v "$VOLUME_NAME":/var/lib/postgresql \
         -p "${DB_PORT}:5432" \
-        postgres:15-alpine >/dev/null
+        postgres:latest >/dev/null
     echo "[OK] Started PostgreSQL container: $DB_CONTAINER"
 fi
 
-echo "=== [4/4] Waiting for PostgreSQL readiness (pg_isready) ==="
+echo "=== [4/5] Waiting for PostgreSQL readiness (pg_isready) ==="
 MAX_RETRIES=30
 COUNT=0
 until docker exec "$DB_CONTAINER" pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; do
@@ -80,7 +89,19 @@ until docker exec "$DB_CONTAINER" pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_D
 done
 echo "[OK] PostgreSQL is ready to accept connections!"
 
+echo "=== [5/5] Building and running the application container ==="
 docker build -t "$APP_IMAGE" .
-echo "[INFO] Run: docker run -it --rm --name $APP_CONTAINER --network $NETWORK_NAME --env-file .env $APP_IMAGE"
+docker rm -f "$APP_CONTAINER" >/dev/null 2>&1 || true
+docker run -d \
+    --name "$APP_CONTAINER" \
+    --network "$NETWORK_NAME" \
+    -e DB_HOST="$DB_CONTAINER" \
+    -e DB_PORT=5432 \
+    -e POSTGRES_DB="$POSTGRES_DB" \
+    -e POSTGRES_USER="$POSTGRES_USER" \
+    -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+    --entrypoint sleep \
+    "$APP_IMAGE" infinity >/dev/null
+echo "[OK] Application container is running: $APP_CONTAINER"
 
 echo "=== System started successfully ==="

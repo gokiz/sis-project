@@ -1,42 +1,53 @@
 # Student Information System (SIS)
 
-A modular C++17 command-line **Student Information System** backed by **PostgreSQL 15** (`libpqxx`), built with **CMake**, tested via **CTest**, and automated with **GitHub Actions CI**.
+A C++17 command-line Student Information System backed by PostgreSQL (libpqxx). The application and the database run in two Docker containers on a private network, managed by Bash scripts (no Docker Compose).
 
 ## Features
 
-- **PostgreSQL Persistence (`libpqxx`):** Automatic schema initialization (`students` table) and environment-driven database configuration.
-- **Safe CRUD Operations:** Parameterized SQL queries (`exec_params`) preventing SQL injection, wrapped in explicit `pqxx::work` and `pqxx::read_transaction` blocks.
-- **Input Validation Layer (`StudentValidator`):** Enforces non-empty fields, alphanumeric student IDs (max 20 chars), and regex-verified email addresses.
-- **Automated Testing (`CTest`):** Includes standalone unit tests (`test_validation`) and live database integration tests (`test_crud_integration`).
-- **Dockerized Database & Shell Automation:** Idempotent startup/teardown scripts (`scripts/start.sh`, `scripts/stop.sh`) and multi-stage `Dockerfile`.
-- **Continuous Integration:** GitHub Actions workflow running `shellcheck`, CMake builds, and `ctest` against a PostgreSQL 15 service container.
+- Add, list, update and delete student records
+- Parameterized queries inside explicit transactions
+- Input validation, error handling and logging
+- Unit and integration tests, GitHub Actions CI
 
-## Project Structure
+## Quick start
 
-```text
-sis-project/
-├── .github/workflows/ci.yml      # GitHub Actions CI pipeline
-├── include/
-│   ├── Database.hpp              # PostgreSQL connection & schema wrapper
-│   ├── StudentRepository.hpp     # CRUD repository interface & Student model
-│   └── StudentValidator.hpp      # Input validation rules
-├── src/
-│   ├── Database.cpp
-│   ├── StudentRepository.cpp
-│   ├── StudentValidator.cpp
-│   └── main.cpp                  # Interactive CLI entry point
-├── tests/
-│   ├── test_validation.cpp       # Unit tests for StudentValidator
-│   └── test_crud_integration.cpp # Integration tests against PostgreSQL
-├── scripts/
-│   ├── start.sh                  # Starts PostgreSQL container & network
-│   └── stop.sh                   # Stops PostgreSQL container
-├── CMakeLists.txt                # CMake build & CTest configuration
-├── Dockerfile                    # Container image definition
-├── INSTALL.md                    # Setup & build instructions
-├── MANUAL.md                     # CLI usage & operations manual
-└── README.md                     # Project overview
+```bash
+cp .env.example .env      # then set POSTGRES_PASSWORD
+./scripts/start.sh
+./sis add --id 1001 --name Gokce --surname Ozturk --dept CSE --email gokce@school.edu
+./sis list
+./sis update --id 1001 --email gokce.ozturk@school.edu
+./sis delete --id 1001
+./scripts/stop.sh
+```
 
+## Architecture
+
+| Part | Name |
+| --- | --- |
+| Database container (postgres:latest) | sis-postgres |
+| Application container | sis-app |
+| Private bridge network | sis-net |
+| Named volume | sis-pgdata |
+
+## Scripts
+
+| Script | Purpose |
+| --- | --- |
+| start.sh | Creates network and volume, starts the database, builds and runs the app |
+| stop.sh | Removes containers and network, keeps data |
+| reset.sh | Removes containers, network and volume |
+| status.sh | Shows container, network and volume status |
+| push.sh | Builds and pushes the image to Docker Hub |
+
+## Documentation
+
+See [INSTALL.md](INSTALL.md) and [MANUAL.md](MANUAL.md).
 
 ## Docker Hub
+
 https://hub.docker.com/r/gokcenyeliz/sis-project-app
+
+## Acknowledgements
+
+Claude (AI) was used for debugging and for writing parts of the code, scripts, tests and documentation.
