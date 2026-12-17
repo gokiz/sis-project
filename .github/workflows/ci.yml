@@ -9,7 +9,7 @@ on:
 jobs:
   build-test-lint:
     name: ShellCheck, Build & CTest
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     services:
       postgres:
@@ -58,9 +58,9 @@ jobs:
         env:
           DB_HOST: 127.0.0.1
           DB_PORT: 5432
-          DB_NAME: sis_db
-          DB_USER: sis_user
-          DB_PASSWORD: sis_password
+          POSTGRES_DB: sis_db
+          POSTGRES_USER: sis_user
+          POSTGRES_PASSWORD: sis_password
         run: |
           until pg_isready -h 127.0.0.1 -p 5432 -U sis_user; do
             sleep 1
