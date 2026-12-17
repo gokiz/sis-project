@@ -80,14 +80,7 @@ until docker exec "$DB_CONTAINER" pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_D
 done
 echo "[OK] PostgreSQL is ready to accept connections!"
 
-# Verify whether the C++ application image has been built
-if docker image inspect "$APP_IMAGE" >/dev/null 2>&1; then
-    if ! docker ps --format '{{.Names}}' | grep -wq "$APP_CONTAINER"; then
-        docker rm -f "$APP_CONTAINER" >/dev/null 2>&1 || true
-        echo "[INFO] C++ application image ($APP_IMAGE) is available and ready for CLI execution."
-    fi
-else
-    echo "[INFO] C++ application image is not built yet (will be built after adding C++ source files)."
-fi
+docker build -t "$APP_IMAGE" .
+echo "[INFO] Run: docker run -it --rm --name $APP_CONTAINER --network $NETWORK_NAME --env-file .env $APP_IMAGE"
 
 echo "=== System started successfully ==="
