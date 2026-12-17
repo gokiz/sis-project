@@ -22,10 +22,14 @@ target_link_libraries(sis PRIVATE sis_core)
 
 enable_testing()
 
-add_executable(test_validation tests/test_validation.cpp)
-target_link_libraries(test_validation PRIVATE sis_core)
+add_executable(test_validation
+    tests/test_validation.cpp
+    src/StudentValidator.cpp
+)
+target_include_directories(test_validation PRIVATE include)
 add_test(NAME ValidationUnitTests COMMAND test_validation)
 
 add_executable(test_crud_integration tests/test_crud_integration.cpp)
 target_link_libraries(test_crud_integration PRIVATE sis_core)
 add_test(NAME CrudIntegrationTests COMMAND test_crud_integration)
+
