@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
+on_exit() {
+    local code=$?
+    if [[ "$code" -ne 0 ]]; then
+        echo "[ERROR] ${0##*/} failed (exit code $code)" >&2
+    fi
+}
+trap on_exit EXIT
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$PROJECT_ROOT"
