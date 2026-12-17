@@ -14,6 +14,7 @@ add_library(sis_core
     src/StudentRepository.cpp
     src/StudentValidator.cpp
     src/CliParser.cpp
+    src/Logger.cpp
 )
 target_link_libraries(sis_core PUBLIC PkgConfig::PQXX)
 
