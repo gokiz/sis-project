@@ -1,4 +1,5 @@
 #include "Database.hpp"
+#include "Logger.hpp"
 #include "StudentRepository.hpp"
 #include <iostream>
 #include <iomanip>
@@ -30,29 +31,29 @@ std::string readLine(const std::string& prompt) {
 } // namespace
 
 int main(int argc, char* argv[]) {
-CliOptions opts;
-try {
-    opts = CliParser::parse(argc, argv);
-} catch (const CliArgumentError& e) {
-    std::cerr << "[ERROR] " << e.what() << "\n";
-    return 1;
-}
+    CliOptions opts;
+    try {
+        opts = CliParser::parse(argc, argv);
+    } catch (const CliArgumentError& e) {
+        std::cerr << "[ERROR] " << e.what() << "\n";
+        return 1;
+    }
 
-if (opts.showHelp) {
-    CliParser::printHelp(argv[0]);
-    return 0;
-}
-if (opts.showVersion) {
-    std::cout << "SIS CLI v1.0.0\n";
-    return 0;
-}
+    if (opts.showHelp) {
+        CliParser::printHelp(argv[0]);
+        return 0;
+    }
+    if (opts.showVersion) {
+        std::cout << "SIS CLI v1.0.0\n";
+        return 0;
+    }
 
-if (!opts.dbHost.empty()) {
-    setenv("DB_HOST", opts.dbHost.c_str(), 1);
-}
-if (opts.dbPort > 0) {
-    setenv("DB_PORT", std::to_string(opts.dbPort).c_str(), 1);
-}
+    if (!opts.dbHost.empty()) {
+        setenv("DB_HOST", opts.dbHost.c_str(), 1);
+    }
+    if (opts.dbPort > 0) {
+        setenv("DB_PORT", std::to_string(opts.dbPort).c_str(), 1);
+    }
 
     try {
         Database db;
@@ -85,7 +86,7 @@ if (opts.dbPort > 0) {
                     s.email = readLine("Email: ");
 
                     int id = repo.createStudent(s);
-                    std::cout << "[OK] Student created with ID: " << id << "\n";
+                    Logger::info("Student created with ID: " + std::to_string(id));
                 } else if (choice == 2) {
                     auto students = repo.getAllStudents();
                     if (students.empty()) {
@@ -122,14 +123,14 @@ if (opts.dbPort > 0) {
                     std::string dept = readLine("New Department: ");
                     std::string email = readLine("New Email: ");
                     if (repo.updateStudent(num, dept, email)) {
-                        std::cout << "[OK] Student record updated.\n";
+                        Logger::info("Student updated: " + num);
                     } else {
                         std::cout << "[WARN] No student found with number: " << num << "\n";
                     }
                 } else if (choice == 5) {
                     std::string num = readLine("Enter Student Number to delete: ");
                     if (repo.deleteStudent(num)) {
-                        std::cout << "[OK] Student deleted.\n";
+                        Logger::info("Student deleted: " + num);
                     } else {
                         std::cout << "[WARN] No student found with number: " << num << "\n";
                     }
@@ -137,14 +138,12 @@ if (opts.dbPort > 0) {
                     std::cout << "[WARN] Unknown option.\n";
                 }
             } catch (const std::exception& opErr) {
-                std::cerr << "[ERROR] Operation failed (transaction rolled back): "
-                          << opErr.what() << "\n";
+                Logger::error(std::string("Operation failed (transaction rolled back): ") + opErr.what());
             }
         }
         return 0;
     } catch (const std::exception& e) {
-        std::cerr << "[FATAL] Application error: " << e.what() << "\n";
+        Logger::error(std::string("Application error: ") + e.what());
         return 1;
     }
 }
-
