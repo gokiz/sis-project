@@ -70,9 +70,9 @@ else
         -e POSTGRES_DB="$POSTGRES_DB" \
         -e POSTGRES_USER="$POSTGRES_USER" \
         -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
-        -v "$VOLUME_NAME":/var/lib/postgresql/data \
+        -v "$VOLUME_NAME":/var/lib/postgresql \
         -p "${DB_PORT}:5432" \
-        postgres:15-alpine >/dev/null
+        postgres:latest >/dev/null
     echo "[OK] Started PostgreSQL container: $DB_CONTAINER"
 fi
 
