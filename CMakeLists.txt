@@ -27,7 +27,9 @@ add_executable(test_validation
     src/StudentValidator.cpp
 )
 target_include_directories(test_validation PRIVATE include)
+target_link_libraries(test_validation PRIVATE PkgConfig::PQXX)
 add_test(NAME ValidationUnitTests COMMAND test_validation)
+
 
 add_executable(test_crud_integration tests/test_crud_integration.cpp)
 target_link_libraries(test_crud_integration PRIVATE sis_core)
