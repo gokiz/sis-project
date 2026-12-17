@@ -36,3 +36,7 @@ add_executable(test_crud_integration tests/test_crud_integration.cpp)
 target_link_libraries(test_crud_integration PRIVATE sis_core)
 add_test(NAME CrudIntegrationTests COMMAND test_crud_integration)
 
+
+add_executable(test_cli tests/test_cli.cpp)
+target_link_libraries(test_cli PRIVATE sis_core)
+add_test(NAME CliParserTests COMMAND test_cli)
